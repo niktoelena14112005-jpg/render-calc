@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор времени рендера | Blender</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: linear-gradient(135deg, #1a1a1a 0%, #2b2b2b 100%);
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      background: #2b2b2b;
+      border-radius: 12px;
+      padding: 40px;
+      max-width: 500px;
+      width: 100%;
+      border: 1px solid #3a3a3a;
+    }
+    h1 { color: #ea7600; text-align: center; margin-bottom: 10px; font-size: 26px; }
+    .subtitle { text-align: center; color: #888; margin-bottom: 30px; font-size: 14px; }
+    .input-group { margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; color: #ccc; font-size: 14px; font-weight: 500; }
+    input {
+      width: 100%; padding: 12px 15px; background: #1a1a1a;
+      border: 1px solid #3a3a3a; border-radius: 6px; color: #fff; font-size: 16px;
+    }
+    .row { display: flex; gap: 15px; }
+    .row .input-group { flex: 1; }
+    button {
+      width: 100%; padding: 14px; background: #ea7600; color: white; border: none;
+      border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px;
+    }
+    .result {
+      margin-top: 25px; padding: 20px; background: #1a1a1a;
+      border-radius: 8px; border-left: 4px solid #ea7600; display: none;
+    }
+    .result.show { display: block; }
+    .time-display { font-size: 32px; font-weight: bold; color: #fff; text-align: center; margin: 15px 0; }
+    .info { margin-top: 15px; padding: 10px; background: rgba(234,118,0,0.1); border-radius: 6px; font-size: 13px; color: #ccc; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Калькулятор рендера</h1>
+    <p class="subtitle">Blender · Оценка времени выполнения проекта</p>
+    <div class="row">
+      <div class="input-group">
+        <label>Время 1 кадра (сек)</label>
+        <input type="number" id="frameTime" step="0.1" min="0" placeholder="например, 5">
+      </div>
+      <div class="input-group">
+        <label>Всего кадров</label>
+        <input type="number" id="totalFrames" min="1" placeholder="например, 240">
+      </div>
+    </div>
+    <div class="input-group">
+      <label>Потоков рендера (CPU/GPU)</label>
+      <input type="number" id="threads" min="1" value="1" placeholder="1">
+    </div>
+    <button onclick="calculate()">Рассчитать время рендера</button>
+    <div class="result" id="result">
+      <div class="time-display" id="mainTime">0ч 0м 0с</div>
+      <div class="info" id="info"></div>
+    </div>
+  </div>
+  <script>
+    function calculate() {
+      const frameTime = parseFloat(document.getElementById('frameTime').value);
+      const totalFrames = parseInt(document.getElementById('totalFrames').value);
+      const threads = parseInt(document.getElementById('threads').value) || 1;
+      if (isNaN(frameTime) || isNaN(totalFrames) || frameTime <= 0 || totalFrames <= 0) {
+        alert('❌ Пожалуйста, введите корректные значения!');
+        return;
+      }
+      const totalSeconds = (frameTime * totalFrames) / threads;
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = Math.floor(totalSeconds % 60);
+
+      let mainTime = '';
+      if (days > 0) mainTime += `${days}д `;
+      if (hours > 0 || days > 0) mainTime += `${hours}ч `;
+      mainTime += `${minutes}м ${seconds}с`;
+      document.getElementById('mainTime').textContent = mainTime;
+
+      let infoText = `${totalFrames} кадров × ${frameTime} сек`;
+      if (threads > 1) infoText += ` / ${threads} потоков`;
+      infoText += ` = ${Math.round(totalSeconds)} сек`;
+      if (days >= 1) {
+        infoText += ' ⚠️ Долгий рендер! Рекомендуется использовать ферму или облако.';
+      } else if (hours >= 4) {
+        infoText += ' 💡 Запустите рендер на ночь.';
+      } else {
+        infoText += ' ✅ Быстрый рендер.';
+      }
+      document.getElementById('info').textContent = infoText;
+      document.getElementById('result').classList.add('show');
+    }
+
+    document.querySelectorAll('input').forEach(input => {
+      input.addEventListener('keypress', e => {
+        if (e.key === 'Enter') calculate();
+      });
+    });
+  </script>
+</body>
+</html>
